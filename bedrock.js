@@ -1,4 +1,4 @@
-const { BedrockAgentRuntimeClient, RetrieveCommand } = require('@aws-sdk/client-bedrock-agent-runtime');
+const { BedrockAgentRuntimeClient, RetrieveCommand, InvokeAgentCommand } = require('@aws-sdk/client-bedrock-agent-runtime');
 require('dotenv').config();
 
 
@@ -26,27 +26,53 @@ function connectToKnowledgeBase(region = 'us-east-1') {
     }
 }
 
-async function askKnowledgeBase(client, knowledgeBaseId, prompt) {
-    /**
-     * Simple function to ask your knowledge base a question
-     */
+// async function askKnowledgeBase(client, knowledgeBaseId, prompt) {
+//     /**
+//      * Simple function to ask your knowledge base a question
+//      */
+//     try {
+//         const command = new RetrieveCommand({
+//             knowledgeBaseId: knowledgeBaseId,
+//             retrievalQuery: {
+//                 text: prompt
+//             },
+//             retrievalConfiguration: {
+//                 vectorSearchConfiguration: {
+//                     numberOfResults: 5
+//                 }
+//             }
+//         });
+
+//         const response = await client.send(command);
+//         return response;
+//     } catch (error) {
+//         console.error(`Error asking knowledge base: ${error}`);
+//         return null;
+//     }
+// }
+
+async function invokeAgent(client, agentId, agentAliasId, sessionId, prompt) {
     try {
-        const command = new RetrieveCommand({
-            knowledgeBaseId: knowledgeBaseId,
-            retrievalQuery: {
-                text: prompt
-            },
-            retrievalConfiguration: {
-                vectorSearchConfiguration: {
-                    numberOfResults: 5
-                }
-            }
+        const command = new InvokeAgentCommand({
+            agentId,
+            agentAliasId,
+            sessionId,
+            inputText: prompt
         });
 
         const response = await client.send(command);
-        return response;
+
+        let finalText = "";
+
+        for await (const event of response.completion) {
+            if (event.chunk) {
+                finalText += Buffer.from(event.chunk.bytes).toString("utf-8");
+            }
+        }
+        console.log(` response: ${finalText} \n\n ================= \n\n`);
+        return finalText;
     } catch (error) {
-        console.error(`Error asking knowledge base: ${error}`);
+        console.error(`Error invoking agent: ${error}`);
         return null;
     }
 }
@@ -57,19 +83,28 @@ async function main() {
     const kbClient = connectToKnowledgeBase();
     
     if (kbClient) {
-        // Get knowledge base ID from environment variable
-        const knowledgeBaseId = process.env.KB_ID;
+        // Get knowledge base ID and agent ID from environment variables
+    
+        const agentId = process.env.AGENT_ID;
+        const agentAliasId = process.env.AGENT_ALIAS_ID;
+        const sessionId = process.env.SESSION_ID || 'default-session';
         
-        // Ask your knowledge base
-        const response = await askKnowledgeBase(kbClient, knowledgeBaseId, "What is Game Theory?");
-        console.log("Knowledge base response:");
-        
-        if (response && response.retrievalResults) {
-            for (const result of response.retrievalResults) {
-                console.log(`Result: ${result.content.text} \n\n ================= \n\n`);
+       
+        // Agentic prompting (if agent ID is provided)
+        if (agentId && agentAliasId) {
+            console.log("\n=== Agentic Prompting ===");
+            const agentResponse = await invokeAgent(kbClient, agentId, agentAliasId, sessionId, "explain game theory it in not more than 100 words");
+            console.log("Agent response:");
+            
+            if (agentResponse && agentResponse.completion) {
+                
+                return
+            } else {
+                console.log("No agent response");
             }
         } else {
-            console.log("No results found");
+            console.log("\nNo agent ID provided. Skipping agentic prompting.");
+            return
         }
     }
 }

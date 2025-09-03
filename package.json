@@ -1,0 +1,31 @@
+{
+  "name": "bedrock-knowledge-base",
+  "version": "1.0.0",
+  "description": "Simple Node.js script to connect to AWS Bedrock knowledge base",
+  "main": "bedrock.js",
+  "scripts": {
+    "start": "node bedrock.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-agent-runtime": "^3.0.0",
+    "aws-sdk": "^2.1692.0",
+    "dotenv": "^16.6.1"
+  },
+  "keywords": [
+    "aws",
+    "bedrock",
+    "knowledge-base",
+    "nodejs"
+  ],
+  "author": "",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/avishk16/bigBrain.git"
+  },
+  "bugs": {
+    "url": "https://github.com/avishk16/bigBrain/issues"
+  },
+  "homepage": "https://github.com/avishk16/bigBrain#readme"
+}

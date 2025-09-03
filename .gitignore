@@ -1,2 +1,4 @@
 # ignore all node_modules folders anywhere in the repo
 **/node_modules/
+.env
+bedrock_env/
